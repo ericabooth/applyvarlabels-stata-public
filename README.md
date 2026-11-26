@@ -78,6 +78,12 @@ name it with `dofile()` and commit it next to your data-cleaning code.
 external Stata dependencies (Stata 16+).
 
 ```stata
+ssc install applyvarlabels
+```
+
+To install the development version from this repository instead:
+
+```stata
 net install applyvarlabels, from("https://raw.githubusercontent.com/ericabooth/applyvarlabels-stata-public/main/") replace force
 help applyvarlabels
 ```
