@@ -99,9 +99,9 @@ do example_applyvarlabels.do
 
 ## The example workbook
 
-`example_varlabels.xlsx` (regenerate with `python3 make_example_varlabels.py`;
-the script lives in the GitHub repository and is not installed by `net install`
-or `net get`) has two sheets, mirroring exactly how these data arrive:
+`example_varlabels.xlsx` (regenerate with `python3 make_example_varlabels.py`,
+which needs the Python package openpyxl; the script is in the GitHub repository
+and is not installed by `net install` or `net get`) has two sheets, mirroring exactly how these data arrive:
 
 - **`data`** - the first row is the variable names, the rows below are values.
   This is the unlabeled dataset.
@@ -172,7 +172,7 @@ label column. The dataset to label must already be in memory. See
 | `r(dofile)` | path of the generated relabel do-file |
 | `r(smcl)` | path of the inventory `.smcl` file |
 
-## Design notes (v1.0.1)
+## Design notes
 
 - **Matching is exact by default** (Stata is case-sensitive); `nocase` relaxes
   it, and the generated do-file then uses the variable's real spelling so
@@ -201,6 +201,8 @@ label column. The dataset to label must already be in memory. See
 
 ## Changes
 
+- **1.0.2** (2026-12-24): a backtick may be the last character of a label; it is
+  replaced by an apostrophe, like any other backtick.
 - **1.0.1** (2026-11-09): a line break inside a crosswalk label becomes a space
   and is listed in `r(normalized)`. In a `.csv` crosswalk, a quoted label may
   span several lines. Your `varabbrev` setting is restored on every exit.

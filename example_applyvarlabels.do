@@ -5,8 +5,7 @@
 *!  variable name beside the label it should carry.  You want the labels on the
 *!  data.  The obvious loop -- levelsof the labels, tokenize the variables,
 *!  march down both at once -- puts the wrong label on the wrong variable,
-*!  because levelsof returns the labels sorted ALPHABETICALLY (and drops the
-*!  quotes off the first one).
+*!  because levelsof returns the labels sorted ALPHABETICALLY.
 *!
 *!  applyvarlabels reads the crosswalk in row order, matches each label to its
 *!  variable BY NAME, writes a capture-guarded relabel do-file, runs it, and
