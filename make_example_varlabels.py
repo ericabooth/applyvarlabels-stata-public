@@ -19,8 +19,8 @@ inventory that applyvarlabels prints:
   * two crosswalk rows -- `q7_other` and `income_2019` -- name variables that
     are NOT in the data (so they appear in the "crosswalk rows with no such
     variable" list);
-  * labels include an apostrophe, an ampersand, and one deliberately longer
-    than Stata's 80-character variable-label limit, to show the cautions.
+  * labels include an apostrophe, an ampersand, and one of more than 80
+    characters.
 
 Run:  python3 make_example_varlabels.py
 """

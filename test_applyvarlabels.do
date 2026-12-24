@@ -224,8 +224,8 @@ assert id[1] == 3 & id[2] == 1                      // rows unmoved
 di as res ">> TEST 9 passed (data left untouched but for the labels)"
 
 * ============================================================================
-* TEST 10 -- a label containing a straight double-quote (which a Stata label
-*   cannot hold) is normalized to curly quotes, applied, and reported
+* TEST 10 -- a label containing a straight double-quote is normalized to curly
+*   quotes, applied, and reported
 * ============================================================================
 clear
 input id q

@@ -82,6 +82,9 @@ The data in memory are never sorted, dropped, or reordered.  The crosswalk is
 read in its own {helpb frames:frame}, so nothing changes but the variable
 labels themselves.{p_end}
 
+{pstd}
+{cmd:applyvarlabels} requires Stata 16 or newer.{p_end}
+
 
 {marker output}{...}
 {title:What you get back}
@@ -220,10 +223,9 @@ label longer than 80 characters; {cmd:applyvarlabels} counts such labels in
 {pstd}{bf:Special characters.}  Apostrophes, ampersands, and dollar signs are
 preserved exactly {c 45} a {cmd:{c 36}}name in a label is escaped in the
 generated do-file so it is not macro-expanded when that file runs.  Three
-characters a Stata variable label cannot carry are normalized instead, and the
-affected variables are listed in {cmd:r(normalized)} with a note: a
-{it:straight double quote} ({cmd:{c 34}}), which {helpb label:label variable}
-cannot parse, becomes a typographic (curly) quote; a {it:backtick}
+characters are replaced before the label is written, and the affected variables
+are listed in {cmd:r(normalized)} with a note: a {it:straight double quote}
+({cmd:{c 34}}) becomes a typographic (curly) quote; a {it:backtick}
 ({cmd:{c 96}}), which would open a macro reference when the relabel do-file
 runs, becomes an apostrophe; and a {it:line break} inside a cell (Excel
 Alt+Enter), which would split the written line, becomes a space.  A

@@ -218,11 +218,15 @@ program define _applyvarlabels_main, rclass
                 local blanks `blanks' `realname'
                 continue
             }
-            * Two characters cannot be carried as-is and are normalized (the
-            * label still reads; the affected variables are reported):
-            *   - a straight double quote " -- -label variable- cannot parse one;
+            * Three characters are replaced (the label still reads; the
+            * affected variables are reported).  Two are handled here, and a
+            * line break is handled below:
+            *   - a straight double quote " -- Stata can store one, but later
+            *     code that quotes the label then needs compound quotes; it
+            *     becomes a curly quote;
             *   - a backtick ` -- no do-file escape exists for it, and it would
-            *     open a macro reference when the relabel do-file runs.
+            *     open a macro reference when the relabel do-file runs; it
+            *     becomes an apostrophe.
             if strpos(`"`macval(vlab)'"', `"`dq'"') {
                 local vlab : subinstr local vlab `"`dq'"' `"`cq'"', all
                 local normalized `normalized' `realname'
@@ -243,7 +247,7 @@ program define _applyvarlabels_main, rclass
             local wasseen : list posof "`realname'" in seen
             if `wasseen' local dups `dups' `realname'
             local seen `seen' `realname'
-            if length(`"`macval(vlab)'"') > 80 local ++nlong
+            if ustrlen(`"`macval(vlab)'"') > 80 local ++nlong
 
             * A dollar sign IS preserved: escape $ -> \$ in the WRITTEN line so it
             * is not macro-expanded when the relabel do-file is run; the label

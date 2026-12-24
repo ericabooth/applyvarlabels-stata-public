@@ -108,10 +108,10 @@ or `net get`) has two sheets, mirroring exactly how these data arrive:
 - **`var_labels`** - the crosswalk: a `Variable` column and a `Label` column,
   one variable per row.
 
-The crosswalk is deliberately imperfect so the example exercises the whole
+The crosswalk is deliberately imperfect, so the example fills both lists in the
 inventory: two rows (`q7_other`, `income_2019`) name variables not in the data,
-one data variable (`notes`) is missing from the crosswalk, and the labels
-include an apostrophe, an ampersand, and one over 80 characters.
+and one data variable (`notes`) is missing from the crosswalk. The labels also
+include an apostrophe and an ampersand.
 
 ## Quick start
 
@@ -182,11 +182,11 @@ label column. The dataset to label must already be in memory. See
   truncated and counted in `r(N_long)`.
 - **Special characters.** Apostrophes, ampersands, and dollar signs are
   preserved exactly (a `$name` is escaped in the generated do-file so it is not
-  macro-expanded when the file runs). Three characters a Stata label cannot
-  carry are normalized and reported in `r(normalized)`: a straight double-quote
-  (`"`, which `label variable` cannot parse) becomes a curly quote, a backtick
-  (`` ` ``, which would start a macro reference when the do-file runs) becomes an
-  apostrophe, and a line break inside a cell (Excel Alt+Enter) becomes a space.
+  macro-expanded when the file runs). Three characters are replaced before the
+  label is written, and the affected variables are listed in `r(normalized)`: a
+  straight double quote (`"`) becomes a curly quote, a backtick (`` ` ``, which
+  would start a macro reference when the do-file runs) becomes an apostrophe,
+  and a line break inside a cell (Excel Alt+Enter) becomes a space.
   A `.csv` crosswalk is read with `bindquote(strict)`, so a quoted multi-line
   label stays in one cell.
 - **A failed relabel run is reported honestly.** If the do-file stops part way,
