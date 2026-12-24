@@ -1,14 +1,10 @@
 *! version 1.0.1  20261109  Eric A. Booth, Sr Researcher, Texas 2036
 *! applyvarlabels: label the variables in memory from a two-column
 *!                 (Variable, Label) crosswalk held in Excel or a CSV
-*! 1.0.1: a line break inside a label (Excel Alt+Enter) is normalized to a
-*!        space and reported in r(normalized), so the relabel do-file no
-*!        longer aborts part way; if the do-file does fail, the applied
-*!        counts are rechecked against the data.  A .csv crosswalk is read
-*!        with bindquote(strict), so a quoted multi-line label stays one
-*!        cell.  varabbrev is restored on every exit path, including an
-*!        unexpected error.  The importer's row-count echo is no longer
-*!        printed.
+* 1.0.1  09nov2026  a line break inside a label becomes a space and is reported in
+*                   r(normalized); quoted labels in a .csv crosswalk may span
+*                   lines; varabbrev is restored on every exit
+* 1.0.0  18jul2026  first public release
 *
 *  The problem (Statalist 1768839): you are handed a dataset of 100+ variables,
 *  none of them labeled, alongside a spreadsheet that lists each variable name

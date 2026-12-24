@@ -189,9 +189,9 @@ label column. The dataset to label must already be in memory. See
   and a line break inside a cell (Excel Alt+Enter) becomes a space.
   A `.csv` crosswalk is read with `bindquote(strict)`, so a quoted multi-line
   label stays in one cell.
-- **A failed relabel run is reported honestly.** If the do-file stops part way,
-  the labels are rechecked on the data and only those actually applied are
-  counted in `r(N_applied)`; your `varabbrev` setting is restored on every exit.
+- **Counts match the data.** If the do-file stops part way, `applyvarlabels`
+  rechecks the labels on the data, so `r(N_applied)` counts only those applied;
+  your `varabbrev` setting is restored on every exit.
 - **Nothing else changes**: the data keep their observations, sort order, and
   variable order; only variable labels are touched, and only for matched
   variables.
@@ -201,15 +201,10 @@ label column. The dataset to label must already be in memory. See
 
 ## Changes
 
-- **1.0.1 (2026-11-09):** a line break inside a crosswalk label is normalized
-  to a space (and reported in `r(normalized)`); in 1.0.0 it split the written
-  do-file line, the do-file stopped part way, and later labels were left
-  unapplied while still being counted. A `.csv` crosswalk is read with
-  `bindquote(strict)`. `varabbrev` is restored after an unexpected error. The
-  importer's `(N vars, N obs)` echo is no longer printed. The help now says the
-  do-file holds one line per matched variable. `make_example_varlabels.py` is
-  no longer in the package manifest (it stays in the repository).
-- **1.0.0 (2026-07-18):** first public release.
+- **1.0.1** (2026-11-09): a line break inside a crosswalk label becomes a space
+  and is listed in `r(normalized)`. In a `.csv` crosswalk, a quoted label may
+  span several lines. Your `varabbrev` setting is restored on every exit.
+- **1.0.0** (2026-07-18): first public release.
 
 ## Author and license
 
