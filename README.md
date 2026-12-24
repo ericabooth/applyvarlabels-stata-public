@@ -84,7 +84,7 @@ ssc install applyvarlabels
 To install the development version from this repository instead:
 
 ```stata
-net install applyvarlabels, from("https://raw.githubusercontent.com/ericabooth/applyvarlabels-stata-public/main/") replace force
+net install applyvarlabels, from("https://raw.githubusercontent.com/ericabooth/applyvarlabels-stata-public/main/") replace
 help applyvarlabels
 ```
 
