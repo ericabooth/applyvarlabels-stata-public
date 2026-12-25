@@ -348,6 +348,37 @@ assert "`: variable label d2'" == "code 'size' ref"   // -> apostrophes
 assert `: list posof "d2" in normalizedret'
 di as res ">> TEST 14 passed (dollar-sign preserved, backtick normalized)"
 
+* ============================================================================
+* TEST 15 -- a double quote beside an apostrophe or a backtick, at the start,
+*   in the middle, and at the end of a label
+* ============================================================================
+clear
+input id e1 e2 e3 e4 e5
+1 1 2 3 4 5
+end
+preserve
+clear
+set obs 5
+gen str12 Variable = "e" + string(_n)
+gen str60 Label = ""
+replace Label = "Agrees that " + char(39) + "taxes are " + char(34) + "too high" + char(34) + char(39) in 1
+replace Label = char(34) + char(39) + "quoted" + char(39) + char(34) in 2
+replace Label = "ends in both " + char(34) + char(96) in 3
+replace Label = char(96) + char(34) + " starts with both" in 4
+replace Label = char(34) + "plain quotes" + char(34) in 5
+export excel using "`scratch'.xlsx", firstrow(variables) replace
+restore
+applyvarlabels using "`scratch'.xlsx"
+assert r(N_applied) == 5
+assert r(N_normalized) == 5
+local cq = uchar(8221)
+assert "`: variable label e1'" == "Agrees that " + char(39) + "taxes are `cq'too high`cq'" + char(39)
+assert "`: variable label e2'" == "`cq'" + char(39) + "quoted" + char(39) + "`cq'"
+assert "`: variable label e3'" == "ends in both `cq'" + char(39)
+assert "`: variable label e4'" == char(39) + "`cq' starts with both"
+assert "`: variable label e5'" == "`cq'plain quotes`cq'"
+di as res ">> TEST 15 passed (double quote beside an apostrophe or a backtick)"
+
 di as res _n "============================================================"
 di as res "ALL TESTS PASSED"
 di as res "============================================================"

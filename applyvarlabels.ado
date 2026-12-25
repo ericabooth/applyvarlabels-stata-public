@@ -1,6 +1,7 @@
-*! version 1.0.2  20261224  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.3  20261225  Eric A. Booth, Sr Researcher, Texas 2036
 *! applyvarlabels: label the variables in memory from a two-column
 *!                 (Variable, Label) crosswalk held in Excel or a CSV
+* 1.0.3  25dec2026  a label may have a double quote beside an apostrophe
 * 1.0.2  24dec2026  a backtick may be the last character of a label
 * 1.0.1  09nov2026  a line break inside a label becomes a space and is reported in
 *                   r(normalized); quoted labels in a .csv crosswalk may span
@@ -182,22 +183,21 @@ program define _applyvarlabels_main, rclass
     local seen     ""
     local napplied = 0
     local nmisses  = 0      // crosswalk ROWS with no matching variable
-    local dq = char(34)     // "  -- a straight double quote
-    local cq = uchar(8221)  // "  -- its typographic replacement
     local bd = char(92) + char(36)   // \$ -- written escape that survives -do-
 
     frame `cw' {
         forvalues i = 1/`ncross' {
-            * a backtick is replaced as the cell is read, because one at the end
-            * of a cell would join the closing quote: ? in a name (reported as a
-            * nomatch), an apostrophe in a label
-            local hasbt = strpos(`lcol'[`i'], char(96)) > 0
-            local vname = strtrim(subinstr(`vcol'[`i'], char(96), "?", .))
-            local vlab  = strtrim(subinstr(`lcol'[`i'], char(96), char(39), .))
+            * a backtick and a straight double quote are replaced as the cell is
+            * read, because either can join the quotes around the text: ? in a
+            * name (reported as a nomatch); an apostrophe and a curly quote in a
+            * label
+            local swapped = strpos(`lcol'[`i'], char(96)) | strpos(`lcol'[`i'], char(34))
+            local vname = strtrim(subinstr(subinstr(`vcol'[`i'], char(96), "?", .), char(34), "?", .))
+            local vlab  = strtrim(subinstr(subinstr(`lcol'[`i'], char(96), char(39), .), char(34), uchar(8221), .))
             if `"`macval(vname)'"' == "" continue    // blank / spacer row
-            * a variable name cannot hold quotes, $ or line breaks either; blank
-            * them out so the name is reported as a nomatch, not parsed
-            foreach ch in 34 36 10 13 {
+            * a variable name cannot contain $ or line breaks either; replace
+            * them so the name is reported as a nomatch, not parsed
+            foreach ch in 36 10 13 {
                 local vname = subinstr(`"`macval(vname)'"', char(`ch'), "?", .)
             }
 
@@ -225,13 +225,9 @@ program define _applyvarlabels_main, rclass
             *     code that quotes the label then needs compound quotes; it
             *     becomes a curly quote;
             *   - a backtick ` -- no do-file escape exists for it, and it would
-            *     open a macro reference when the relabel do-file runs; it became
-            *     an apostrophe when the cell was read, above.
-            if strpos(`"`macval(vlab)'"', `"`dq'"') {
-                local vlab : subinstr local vlab `"`dq'"' `"`cq'"', all
-                local normalized `normalized' `realname'
-            }
-            if `hasbt' local normalized `normalized' `realname'
+            *     open a macro reference when the relabel do-file runs; it
+            *     becomes an apostrophe. (Both when the cell is read, above.)
+            if `swapped' local normalized `normalized' `realname'
             *   - a line break (Excel Alt+Enter) -- it would end the written
             *     line, so the relabel do-file would abort; it becomes a space.
             if strpos(`"`macval(vlab)'"', char(10)) | strpos(`"`macval(vlab)'"', char(13)) {

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.0.2  2026-12-24}{...}
+{* *! version 1.0.3  2026-12-25}{...}
 {viewerjumpto "Syntax" "applyvarlabels##syntax"}{...}
 {viewerjumpto "Description" "applyvarlabels##description"}{...}
 {viewerjumpto "What you get back" "applyvarlabels##output"}{...}

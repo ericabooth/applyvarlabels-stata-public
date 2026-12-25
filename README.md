@@ -201,6 +201,7 @@ label column. The dataset to label must already be in memory. See
 
 ## Changes
 
+- **1.0.3** (2026-12-25): a label may have a double quote beside an apostrophe.
 - **1.0.2** (2026-12-24): a backtick may be the last character of a label; it is
   replaced by an apostrophe, like any other backtick.
 - **1.0.1** (2026-11-09): a line break inside a crosswalk label becomes a space
