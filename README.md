@@ -88,9 +88,8 @@ net install applyvarlabels, from("https://raw.githubusercontent.com/ericabooth/a
 help applyvarlabels
 ```
 
-The package ships `applyvarlabels.pkg` and `stata.toc`, so Stata's installer
-picks up the command and help in one call. To pull the worked example and the
-example workbook alongside it, `net get` the ancillary files:
+To get the worked example and the example workbook as well, `net get` the
+ancillary files:
 
 ```stata
 net get applyvarlabels, from("https://raw.githubusercontent.com/ericabooth/applyvarlabels-stata-public/main/")
@@ -182,13 +181,14 @@ label column. The dataset to label must already be in memory. See
   truncated and counted in `r(N_long)`.
 - **Special characters.** Apostrophes, ampersands, and dollar signs are
   preserved exactly (a `$name` is escaped in the generated do-file so it is not
-  macro-expanded when the file runs). Three characters are replaced before the
+  macro-expanded when the file runs). Some characters are replaced before the
   label is written, and the affected variables are listed in `r(normalized)`: a
   straight double quote (`"`) becomes a curly quote, a backtick (`` ` ``, which
   would start a macro reference when the do-file runs) becomes an apostrophe,
   and a line break inside a cell (Excel Alt+Enter) becomes a space.
   A `.csv` crosswalk is read with `bindquote(strict)`, so a quoted multi-line
-  label stays in one cell.
+  label stays in one cell, and a delimited file that is valid UTF-8 is read
+  as UTF-8.
 - **Counts match the data.** If the do-file stops part way, `applyvarlabels`
   rechecks the labels on the data, so `r(N_applied)` counts only those applied;
   your `varabbrev` setting is restored on every exit.
@@ -201,6 +201,10 @@ label column. The dataset to label must already be in memory. See
 
 ## Changes
 
+- **1.0.4** (2026-12-27): a `.csv` crosswalk saved as UTF-8 keeps its accented
+  letters. A label may have a backslash before a dollar sign. `r(nolabel)` lists
+  only the variables that have no crosswalk row; a variable whose label cell is
+  empty is in `r(blanks)`.
 - **1.0.3** (2026-12-25): a label may have a double quote beside an apostrophe.
 - **1.0.2** (2026-12-24): a backtick may be the last character of a label; it is
   replaced by an apostrophe, like any other backtick.

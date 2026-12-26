@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.0.3  2026-12-25}{...}
+{* *! version 1.0.4  2026-12-27}{...}
 {viewerjumpto "Syntax" "applyvarlabels##syntax"}{...}
 {viewerjumpto "Description" "applyvarlabels##description"}{...}
 {viewerjumpto "What you get back" "applyvarlabels##output"}{...}
@@ -98,8 +98,8 @@ pair so an abbreviated name can never resolve to the wrong variable.  Name it
 with {cmd:dofile()} to keep it beside your cleaning code; its path is in
 {cmd:r(dofile)}, offered as a click-to-view link.{p_end}
 
-{pstd}{bf:3. An inventory of what did not match.}  Two lists {c 45} crosswalk
-rows with no such variable ({cmd:r(nomatch)}), and variables with no crosswalk
+{pstd}{bf:3. An inventory of what did not match.}  It lists crosswalk
+rows with no such variable ({cmd:r(nomatch)}) and variables with no crosswalk
 row ({cmd:r(nolabel)}) {c 45} plus notes on duplicate rows, empty-label rows,
 and labels past Stata's 80-character limit.  The full inventory is also written
 to {cmd:r(smcl)}.{p_end}
@@ -121,7 +121,9 @@ labels).  Ignored, with a note, for a delimited file.{p_end}
 {phang}{cmd:nocase} matches a crosswalk name to a variable ignoring case, so
 {cmd:AgeYears} in the spreadsheet finds {cmd:ageyears} in the data.  The
 generated do-file uses the variable's {it:actual} spelling, so {cmd:capture}
-never misfires.  Without it, matching is exact.{p_end}
+never misfires.  An exact match is used first; if several variables differ from
+the crosswalk name only in case, the last of them gets the label.  Without this
+option, matching is exact.{p_end}
 
 {phang}{cmd:dofile(}{it:filename}{cmd:)} writes the relabel do-file to a path
 you choose and keeps it; a {cmd:.do} suffix is added if you omit it.  Without
@@ -139,7 +141,8 @@ overwrites it.  The default writes to a temporary-directory file offered as a
 click-to-view link.{p_end}
 
 {phang}{cmd:replace} permits {cmd:applyvarlabels} to overwrite an existing
-{cmd:dofile()} or {cmd:smcl()} target.{p_end}
+{cmd:dofile()} or {cmd:smcl()} target.  Without it, an existing file is left
+alone and the command exits with return code 602.{p_end}
 
 
 {marker examples}{...}
@@ -165,9 +168,10 @@ click-to-view link.{p_end}
 {phang2}{cmd:. applyvarlabels using "labels.xlsx", norun dofile("relabel_preview.do") replace}{p_end}
 {phang2}{cmd:. do "relabel_preview.do"}{p_end}
 
-{pstd}The bundled {cmd:example_applyvarlabels.do} walks the whole workflow on
-the shipped {cmd:example_varlabels.xlsx}, including the two crosswalk rows with
-no matching variable and the one variable with no crosswalk row.{p_end}
+{pstd}The bundled {cmd:example_applyvarlabels.do} runs the whole workflow on
+{cmd:example_varlabels.xlsx}, including crosswalk rows with no matching variable
+and a variable with no crosswalk row.  Both files are copied to the current
+folder by {cmd:ssc install applyvarlabels, all}.{p_end}
 
 
 {marker results}{...}
@@ -222,7 +226,7 @@ label longer than 80 characters; {cmd:applyvarlabels} counts such labels in
 
 {pstd}{bf:Special characters.}  Apostrophes, ampersands, and dollar signs are
 preserved exactly {c 45} a {cmd:{c 36}}name in a label is escaped in the
-generated do-file so it is not macro-expanded when that file runs.  Three
+generated do-file so it is not macro-expanded when that file runs.  Some
 characters are replaced before the label is written, and the affected variables
 are listed in {cmd:r(normalized)} with a note: a {it:straight double quote}
 ({cmd:{c 34}}) becomes a typographic (curly) quote; a {it:backtick}
@@ -230,7 +234,9 @@ are listed in {cmd:r(normalized)} with a note: a {it:straight double quote}
 runs, becomes an apostrophe; and a {it:line break} inside a cell (Excel
 Alt+Enter), which would split the written line, becomes a space.  A
 {cmd:.csv} crosswalk is read with {cmd:bindquote(strict)}, so a quoted label
-that spans lines stays in one cell.{p_end}
+that spans lines stays in one cell.  A delimited file whose contents are valid
+UTF-8 is read as UTF-8; any other file is read with the default encoding of
+{helpb import delimited}.{p_end}
 
 {pstd}{bf:If the do-file fails.}  Should the relabel do-file stop part way,
 {cmd:applyvarlabels} warns, rechecks the labels on the data, and counts in

@@ -12,7 +12,7 @@
 *!  prints an inventory of whatever did not line up.
 *!
 *!  Run from the package directory:   do example_applyvarlabels.do
-*!  Requires: applyvarlabels.ado on the adopath, Stata 16+, and the shipped
+*!  Requires: applyvarlabels.ado on the adopath, Stata 16+, and the bundled
 *!            example_varlabels.xlsx alongside this do-file.
 *! ----------------------------------------------------------------------------
 version 16
@@ -45,7 +45,7 @@ list, sepby(Variable) noobs abbreviate(12)
 restore
 
 * ============================================================================
-* 3. APPLY -- one line.  The data are in memory; point applyvarlabels at the
+* 3. APPLY.  The data are in memory; point applyvarlabels at the
 *    crosswalk sheet.  It reads the crosswalk without disturbing your data,
 *    writes a capture-guarded relabel do-file, runs it, and reports.
 * ============================================================================

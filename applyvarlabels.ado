@@ -1,6 +1,9 @@
-*! version 1.0.3  20261225  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.4  20261227  Eric A. Booth, Sr Researcher, Texas 2036
 *! applyvarlabels: label the variables in memory from a two-column
 *!                 (Variable, Label) crosswalk held in Excel or a CSV
+* 1.0.4  27dec2026  a .csv crosswalk saved as UTF-8 keeps its accented letters; a
+*                   label may have a backslash before a dollar sign; r(nolabel)
+*                   lists only the variables that have no crosswalk row
 * 1.0.3  25dec2026  a label may have a double quote beside an apostrophe
 * 1.0.2  24dec2026  a backtick may be the last character of a label
 * 1.0.1  09nov2026  a line break inside a label becomes a space and is reported in
@@ -78,38 +81,52 @@ program define _applyvarlabels_main, rclass
     }
 
     * where the relabel do-file will be written --------------------------------
+    local tmpd `"`c(tmpdir)'"'
+    if !inlist(substr(`"`tmpd'"', -1, 1), "/", "\") local tmpd `"`tmpd'/"'
     if `"`dofile'"' == "" {
-        local dofile `"`c(tmpdir)'applyvarlabels_relabel.do"'
+        local dofile `"`tmpd'applyvarlabels_relabel.do"'
         local dodefault 1
     }
     else {
         if !regexm(lower(`"`dofile'"'), "\.do$") local dofile `"`dofile'.do"'
-        if "`replace'" == "" {
-            capture confirm new file `"`dofile'"'
-            if _rc {
-                set varabbrev `va'
-                di as err `"do-file `dofile' already exists; specify replace"'
-                exit 602
-            }
+        capture confirm new file `"`dofile'"'
+        if _rc & _rc != 602 {
+            local rc = _rc
+            set varabbrev `va'
+            di as err `"cannot write the relabel do-file: `dofile'"'
+            exit `rc'
+        }
+        if _rc & "`replace'" == "" {
+            set varabbrev `va'
+            di as err `"do-file `dofile' already exists; specify replace"'
+            exit 602
         }
     }
 
     * where the inventory SMCL will be written (validated up front, like dofile) -
-    if `"`smcl'"' == "" local smclout `"`c(tmpdir)'applyvarlabels_inventory.smcl"'
+    if `"`smcl'"' == "" local smclout `"`tmpd'applyvarlabels_inventory.smcl"'
     else {
         local smclout `"`smcl'"'
         if !regexm(lower(`"`smclout'"'), "\.smcl$") local smclout `"`smclout'.smcl"'
-        if "`replace'" == "" {
-            capture confirm new file `"`smclout'"'
-            if _rc {
-                set varabbrev `va'
-                di as err `"smcl file `smclout' already exists; specify replace"'
-                exit 602
-            }
+        capture confirm new file `"`smclout'"'
+        if _rc & _rc != 602 {
+            local rc = _rc
+            set varabbrev `va'
+            di as err `"cannot write the inventory file: `smclout'"'
+            exit `rc'
+        }
+        if _rc & "`replace'" == "" {
+            set varabbrev `va'
+            di as err `"smcl file `smclout' already exists; specify replace"'
+            exit 602
         }
     }
 
     * ------------------------------------------------ read the crosswalk frame --
+    * a delimited file whose bytes are valid UTF-8 is read as UTF-8; otherwise
+    * -import delimited- uses its own default
+    local enc ""
+    if "`how'" == "delim" mata: _avl_utf8(st_local("using"))
     tempname cw
     frame create `cw'
     frame `cw' {
@@ -119,14 +136,14 @@ program define _applyvarlabels_main, rclass
             capture import excel using `"`using'"', `sheetopt' firstrow allstring clear
         else ///
             capture import delimited using `"`using'"', varnames(1) stringcols(_all) ///
-                bindquote(strict) maxquotedrows(unlimited) clear
+                bindquote(strict) maxquotedrows(unlimited) `enc' clear
         if _rc {
             local importrc = _rc
             if "`how'" == "excel" ///
                 capture noisily import excel using `"`using'"', `sheetopt' firstrow allstring clear
             else ///
                 capture noisily import delimited using `"`using'"', varnames(1) stringcols(_all) ///
-                    bindquote(strict) maxquotedrows(unlimited) clear
+                    bindquote(strict) maxquotedrows(unlimited) `enc' clear
         }
         else {
             quietly ds
@@ -161,10 +178,11 @@ program define _applyvarlabels_main, rclass
     tempname fh
     capture file open `fh' using `"`dofile'"', write text replace
     if _rc {
+        local rc = _rc
         capture frame drop `cw'
         set varabbrev `va'
         di as err `"cannot write the relabel do-file: `dofile'"'
-        exit _rc
+        exit `rc'
     }
     file write `fh' `"*! relabel do-file written by -applyvarlabels- on `c(current_date)' `c(current_time)'"' _n
     file write `fh' `"*! crosswalk: `using'"' _n
@@ -183,7 +201,6 @@ program define _applyvarlabels_main, rclass
     local seen     ""
     local napplied = 0
     local nmisses  = 0      // crosswalk ROWS with no matching variable
-    local bd = char(92) + char(36)   // \$ -- written escape that survives -do-
 
     frame `cw' {
         forvalues i = 1/`ncross' {
@@ -244,8 +261,11 @@ program define _applyvarlabels_main, rclass
 
             * A dollar sign IS preserved: escape $ -> \$ in the WRITTEN line so it
             * is not macro-expanded when the relabel do-file is run; the label
-            * applied to the data keeps a real $.
-            local vlabw = subinstr(`"`macval(vlab)'"', char(36), `"`macval(bd)'"', .)
+            * applied to the data keeps a real $.  A backslash just before the
+            * dollar sign is written as an inline char(92), so that it does not
+            * use up the escape.
+            local vlabw `"`macval(vlab)'"'
+            mata: st_local("vlabw", _avl_escape(st_local("vlabw")))
 
             * capture label variable <name> `"<label>"'  (compound quotes keep
             * apostrophes and ampersands intact) ------------------------------
@@ -299,6 +319,7 @@ program define _applyvarlabels_main, rclass
     local applied  : list uniq matched
     if "`matched0'" != "" local unlabeled : list mainvars - matched0
     else                  local unlabeled : list mainvars - matched
+    local unlabeled : list unlabeled - blanks
     local dupsu    : list uniq dups
     local normalizedu : list uniq normalized
     local nmiss  = `nmisses'                // row count (robust to spaced names)
@@ -322,7 +343,7 @@ program define _applyvarlabels_main, rclass
         else        file write `sf' "{txt}  (none -- every crosswalk variable was found)" _n
         file write `sf' "{txt}{bf:Variables in memory with no crosswalk row} (`nunlab')" _n
         if `nunlab' file write `sf' `"{res}  `unlabeled'"' _n
-        else        file write `sf' "{txt}  (none -- every variable got a crosswalk label)" _n
+        else        file write `sf' "{txt}  (none -- every variable has a crosswalk row)" _n
         if "`dupsu'" != "" file write `sf' `"{txt}{bf:Variables labeled more than once} (last wins): {res}`dupsu'"' _n
         if "`blanks'" != "" file write `sf' `"{txt}{bf:Crosswalk rows with an empty label} (skipped): {res}`blanks'"' _n
         if "`normalizedu'" != "" file write `sf' `"{txt}{bf:Labels normalized for Stata} (straight quotes {c 45}> curly, backticks {c 45}> apostrophes): {res}`normalizedu'"' _n
@@ -346,7 +367,7 @@ program define _applyvarlabels_main, rclass
 
     di as txt _n "variables in memory with {bf:no crosswalk row} " as res "(`nunlab')" as txt ":"
     if `nunlab' di as res "  `unlabeled'"
-    else        di as txt "  (none -- every variable got a crosswalk label)"
+    else        di as txt "  (none -- every variable has a crosswalk row)"
 
     if "`dupsu'" != ""  di as txt _n "note: labeled more than once (last label wins): " as res "`dupsu'"
     if "`blanks'" != "" di as txt "note: crosswalk rows with an empty label were skipped: " as res "`blanks'"
@@ -355,6 +376,7 @@ program define _applyvarlabels_main, rclass
 
     di as txt _n "the relabel do-file:"
     di as smcl `"  {view "`dofile'":>> click to VIEW the capture-guarded relabel do-file}"'
+    if !`haveinv' di as err `"  the inventory could not be written to `smclout'"'
     if `haveinv' di as smcl `"  {view "`smclout'":>> click to VIEW this inventory}"'
     di as txt "{hline 72}"
 
@@ -373,4 +395,40 @@ program define _applyvarlabels_main, rclass
     return scalar N_nomatch  = `nmiss'
     return scalar N_applied  = `nappliedv'
     return scalar N_variables = `nmain'
+end
+
+mata:
+// set local enc to encoding("utf-8") when every byte sequence in the file is
+// valid UTF-8
+void _avl_utf8(string scalar fn)
+{
+    real scalar   fh
+    string scalar s, chunk
+
+    fh = _fopen(fn, "r")
+    if (fh < 0) return
+    s = ""
+    while ((chunk = fread(fh, 1000000)) != J(0, 0, "")) s = s + chunk
+    fclose(fh)
+    if (ustrinvalidcnt(s) == 0) st_local("enc", `"encoding("utf-8")"')
+}
+
+// $ -> \$ for a line that -do- will read; backslashes just before a $
+// become `=char(92)'
+string scalar _avl_escape(string scalar s)
+{
+    string scalar out, c, bs
+    real scalar   i, n
+
+    bs  = char(92)
+    out = ""
+    n   = 0
+    for (i=1; i<=strlen(s); i++) {
+        c = substr(s, i, 1)
+        if (c == char(36)) out = substr(out, 1, strlen(out) - n) + n*(char(96) + "=char(92)" + char(39)) + bs
+        n = (c == bs ? n + 1 : 0)
+        out = out + c
+    }
+    return(out)
+}
 end
