@@ -58,7 +58,7 @@ the relabel do-file:
    so your data in memory are never touched.
 2. **Matches each label to its variable by name** (exact, or case-insensitively
    with `nocase`). Variable-name abbreviation is turned off during matching, so
-   a crosswalk row `inc` never silently lands on a variable named `income`.
+   a crosswalk row `inc` is never matched to a variable named `income`.
 3. **Writes a capture-guarded relabel do-file** - one
    `capture label variable` line per match. `capture` means a variable named in
    the crosswalk but absent from the data is skipped, not an error, so the file
@@ -69,7 +69,7 @@ the relabel do-file:
    on duplicate rows, empty-label rows, and labels past Stata's 80-character
    limit - on screen and to a viewable `.smcl` file.
 
-The generated do-file is a keepable, auditable, version-controllable artifact:
+You can keep the generated do-file:
 name it with `dofile()` and commit it next to your data-cleaning code.
 
 ## Install
