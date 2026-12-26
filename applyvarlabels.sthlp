@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.0.5  2026-12-27}{...}
+{* *! version 1.0.6  2026-12-27}{...}
 {viewerjumpto "Syntax" "applyvarlabels##syntax"}{...}
 {viewerjumpto "Description" "applyvarlabels##description"}{...}
 {viewerjumpto "What you get back" "applyvarlabels##output"}{...}
@@ -111,7 +111,8 @@ to {cmd:r(smcl)}.{p_end}
 {phang}{cmd:variable(}{it:name}{cmd:)} and {cmd:label(}{it:name}{cmd:)} name the
 two crosswalk columns.  The defaults, {cmd:Variable} and {cmd:Label}, are
 matched case-insensitively, so a header of {cmd:variable} or {cmd:VARIABLE}
-also works.{p_end}
+also works.  If two columns differ only in case, the one spelled as you typed
+it is read.{p_end}
 
 {phang}{cmd:sheet(}{it:name}{cmd:)} selects the worksheet that holds the
 crosswalk, for an Excel workbook whose crosswalk is not on the first sheet
@@ -142,7 +143,8 @@ click-to-view link.{p_end}
 
 {phang}{cmd:replace} permits {cmd:applyvarlabels} to overwrite an existing
 {cmd:dofile()} or {cmd:smcl()} target.  Without it, an existing file is left
-alone and the command exits with return code 602.{p_end}
+alone and the command exits with return code 602.  Neither file may be the
+crosswalk itself; that stops the command with return code 198.{p_end}
 
 
 {marker examples}{...}

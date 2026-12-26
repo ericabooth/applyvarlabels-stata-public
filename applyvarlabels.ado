@@ -1,6 +1,10 @@
-*! version 1.0.5  20261227  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.6  20261227  Eric A. Booth, Sr Researcher, Texas 2036
 *! applyvarlabels: label the variables in memory from a two-column
 *!                 (Variable, Label) crosswalk held in Excel or a CSV
+* 1.0.6  27dec2026  when two crosswalk columns differ only in case, the one spelled
+*                   as in variable() or label() is read; a label may begin with
+*                   an apostrophe and hold a closing parenthesis; dofile() and
+*                   smcl() may not name the crosswalk file
 * 1.0.5  27dec2026  a tab inside a label becomes a space and is reported in
 *                   r(normalized); a label may begin with an apostrophe and hold
 *                   // or /*; nocase also covers accented letters
@@ -125,6 +129,17 @@ program define _applyvarlabels_main, rclass
         }
     }
 
+    * neither file may be the crosswalk itself
+    foreach f in dofile smclout {
+        local same 0
+        mata: st_local("same", strofreal(_avl_path(st_local("`f'")) == _avl_path(st_local("using"))))
+        if `same' {
+            set varabbrev `va'
+            di as err `"``f'' is the crosswalk file; choose another name"'
+            exit 198
+        }
+    }
+
     * ------------------------------------------------ read the crosswalk frame --
     * a delimited file whose bytes are valid UTF-8 is read as UTF-8; otherwise
     * -import delimited- uses its own default
@@ -153,9 +168,10 @@ program define _applyvarlabels_main, rclass
             local cols `r(varlist)'
             local vcol ""
             local lcol ""
+            * a column spelled exactly as named comes first
             foreach c of local cols {
-                if ustrlower("`c'") == ustrlower("`variable'") local vcol `c'
-                if ustrlower("`c'") == ustrlower("`label'")    local lcol `c'
+                if ustrlower("`c'") == ustrlower("`variable'") & "`vcol'" != "`variable'" local vcol `c'
+                if ustrlower("`c'") == ustrlower("`label'")    & "`lcol'" != "`label'"    local lcol `c'
             }
             local ncross = _N
         }
@@ -207,27 +223,20 @@ program define _applyvarlabels_main, rclass
 
     frame `cw' {
         forvalues i = 1/`ncross' {
-            * a backtick and a straight double quote are replaced as the cell is
-            * read, because either can join the quotes around the text: ? in a
-            * name (reported as a nomatch); an apostrophe and a curly quote in a
-            * label
-            local swapped = strpos(`lcol'[`i'], char(96)) | strpos(`lcol'[`i'], char(34))
-            local vname = strtrim(subinstr(subinstr(`vcol'[`i'], char(96), "?", .), char(34), "?", .))
-            local vlab  = strtrim(subinstr(subinstr(`lcol'[`i'], char(96), char(39), .), char(34), uchar(8221), .))
+            * the cells are cleaned in Mata, so that no text of the user's is
+            * read as part of a Stata expression.  In a name, ? replaces what a
+            * variable name cannot contain (reported as a nomatch, not parsed)
+            mata: _avl_cells(`i', "`vcol'", "`lcol'")
             if `"`macval(vname)'"' == "" continue    // blank / spacer row
-            * a variable name cannot contain $ or line breaks either; replace
-            * them so the name is reported as a nomatch, not parsed
-            foreach ch in 36 10 13 {
-                local vname = subinstr(`"`macval(vname)'"', char(`ch'), "?", .)
-            }
 
             * resolve the crosswalk name to a real variable in memory ----------
             local realname ""
             local hit : list posof "`vname'" in mainvars
             if `hit' local realname `vname'
             else if "`nocase'" != "" {
+                mata: st_local("vlow", ustrlower(st_local("vname")))
                 foreach m of local mainvars {
-                    if ustrlower("`m'") == ustrlower("`vname'") local realname `m'
+                    if ustrlower("`m'") == "`vlow'" local realname `m'
                 }
             }
             if "`realname'" == "" {
@@ -242,23 +251,12 @@ program define _applyvarlabels_main, rclass
             *     becomes a curly quote;
             *   - a backtick ` -- no do-file escape exists for it, and it would
             *     open a macro reference when the relabel do-file runs; it
-            *     becomes an apostrophe. (Both when the cell is read, above.)
+            *     becomes an apostrophe;
             *   - a line break (Excel Alt+Enter) -- it would end the written
             *     line, so the relabel do-file would abort; it becomes a space.
             *   - a tab -- -do- would expand it to several spaces; it becomes
             *     one space.
-            local broken = strpos(`"`macval(vlab)'"', char(10)) | strpos(`"`macval(vlab)'"', char(13))
-            if strpos(`"`macval(vlab)'"', char(9)) {
-                local vlab = strtrim(subinstr(`"`macval(vlab)'"', char(9), " ", .))
-                local swapped 1
-            }
-            if `broken' {
-                local vlab = subinstr(`"`macval(vlab)'"', char(13) + char(10), " ", .)
-                local vlab = subinstr(`"`macval(vlab)'"', char(13), " ", .)
-                local vlab = subinstr(`"`macval(vlab)'"', char(10), " ", .)
-                local vlab = strtrim(stritrim(`"`macval(vlab)'"'))
-                local swapped 1
-            }
+            * (_avl_cells() did this when the cell was read.)
             if `"`macval(vlab)'"' == "" {
                 local blanks `blanks' `realname'
                 continue
@@ -267,7 +265,7 @@ program define _applyvarlabels_main, rclass
             local wasseen : list posof "`realname'" in seen
             if `wasseen' local dups `dups' `realname'
             local seen `seen' `realname'
-            if ustrlen(`"`macval(vlab)'"') > 80 local ++nlong
+            local nlong = `nlong' + (`lablen' > 80)
 
             * A dollar sign IS preserved: escape $ -> \$ in the WRITTEN line so it
             * is not macro-expanded when the relabel do-file is run; the label
@@ -312,10 +310,8 @@ program define _applyvarlabels_main, rclass
             if `isdone' continue
             local done `done' `m'
             local cur : variable label `m'
-            if `"`macval(cur)'"' == `"`macval(want`j')'"' local ok `m' `ok'
-            else if `"`macval(cur)'"' != "" & ustrlen(`"`macval(want`j')'"') > 80 {
-                if strpos(`"`macval(want`j')'"', `"`macval(cur)'"') == 1 local ok `m' `ok'
-            }
+            mata: st_local("same", strofreal(st_local("cur") == usubstr(st_local("want`j'"), 1, 80)))
+            if `same' local ok `m' `ok'
         }
         local matched0 `matched'
         local matched `ok'
@@ -421,6 +417,48 @@ void _avl_utf8(string scalar fn)
     while ((chunk = fread(fh, 1000000)) != J(0, 0, "")) s = s + chunk
     fclose(fh)
     if (ustrinvalidcnt(s) == 0) st_local("enc", `"encoding("utf-8")"')
+}
+
+// a file name in the form used to compare two names: a leading ~ is the home
+// folder, the path is complete, and letter case does not count
+string scalar _avl_path(string scalar f)
+{
+    string scalar p, home
+
+    p = f
+    if (p == "~" | substr(p, 1, 2) == "~/") {
+        home = st_macroexpand(char(96) + ": environment HOME" + char(39))
+        if (home != "") p = home + substr(p, 2, .)
+    }
+    return(ustrlower(ustrnormalize(pathresolve(pwd(), p), "nfc")))
+}
+
+// read crosswalk row i: locals vname and vlab (cleaned), lablen (characters in
+// vlab), and swapped (1 if a character of the label was replaced)
+void _avl_cells(real scalar i, string scalar vcol, string scalar lcol)
+{
+    string scalar v, t, raw
+    real scalar   j, ch, lines
+
+    v = strtrim(st_sdata(i, vcol))
+    for (j=1; j<=5; j++) {
+        ch = (96, 34, 36, 10, 13)[j]
+        v  = subinstr(v, char(ch), "?")
+    }
+    raw   = st_sdata(i, lcol)
+    lines = strpos(raw, char(10)) | strpos(raw, char(13))
+    t     = strtrim(subinstr(subinstr(raw, char(96), char(39)), char(34), uchar(8221)))
+    t     = strtrim(subinstr(t, char(9), " "))
+    if (lines) {
+        t = subinstr(subinstr(t, char(13) + char(10), " "), char(13), " ")
+        t = strtrim(stritrim(subinstr(t, char(10), " ")))
+    }
+    // a cell with only blanks of any kind counts as empty
+    if (ustrtrim(t) == "") t = ""
+    st_local("vname",   v)
+    st_local("vlab",    t)
+    st_local("lablen",  strofreal(ustrlen(t)))
+    st_local("swapped", strofreal(lines | strpos(raw, char(96)) | strpos(raw, char(34)) | strpos(raw, char(9))))
 }
 
 // $ -> \$ for a line that -do- will read; backslashes just before a $

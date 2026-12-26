@@ -201,6 +201,10 @@ label column. The dataset to label must already be in memory. See
 
 ## Changes
 
+- **1.0.6** (2026-12-27): when two crosswalk columns differ only in case, the
+  one spelled as in `variable()` or `label()` is read. A label may begin with an
+  apostrophe and hold a closing parenthesis. `dofile()` and `smcl()` may not
+  name the crosswalk file.
 - **1.0.5** (2026-12-27): a tab inside a label becomes a space and is listed in
   `r(normalized)`. A label may begin with an apostrophe and hold `//` or `/*`.
   `nocase` also covers accented letters.
