@@ -160,14 +160,14 @@ label column. The dataset to label must already be in memory. See
 | `r(N_applied)` | variables that received a label |
 | `r(N_nomatch)` | crosswalk rows with no matching variable |
 | `r(N_nolabel)` | variables in memory with no crosswalk row |
-| `r(N_normalized)` | labels altered for Stata (straight quotes, backticks, line breaks) |
+| `r(N_normalized)` | labels altered for Stata (straight quotes, backticks, line breaks, tabs) |
 | `r(N_long)` | labels over 80 characters (truncated by Stata) |
 | `r(applied)` | variables that received a label |
 | `r(nomatch)` | crosswalk names not found in memory |
 | `r(nolabel)` | variables in memory with no crosswalk row |
 | `r(dups)` | variables named more than once (last label wins) |
 | `r(blanks)` | variables whose crosswalk label cell was empty |
-| `r(normalized)` | variables whose label was altered for Stata (curly quotes, apostrophes, spaces for line breaks) |
+| `r(normalized)` | variables whose label was altered for Stata (curly quotes, apostrophes, spaces for line breaks and tabs) |
 | `r(dofile)` | path of the generated relabel do-file |
 | `r(smcl)` | path of the inventory `.smcl` file |
 
@@ -185,7 +185,7 @@ label column. The dataset to label must already be in memory. See
   label is written, and the affected variables are listed in `r(normalized)`: a
   straight double quote (`"`) becomes a curly quote, a backtick (`` ` ``, which
   would start a macro reference when the do-file runs) becomes an apostrophe,
-  and a line break inside a cell (Excel Alt+Enter) becomes a space.
+  and a line break inside a cell (Excel Alt+Enter) or a tab becomes a space.
   A `.csv` crosswalk is read with `bindquote(strict)`, so a quoted multi-line
   label stays in one cell, and a delimited file that is valid UTF-8 is read
   as UTF-8.
@@ -201,6 +201,9 @@ label column. The dataset to label must already be in memory. See
 
 ## Changes
 
+- **1.0.5** (2026-12-27): a tab inside a label becomes a space and is listed in
+  `r(normalized)`. A label may begin with an apostrophe and hold `//` or `/*`.
+  `nocase` also covers accented letters.
 - **1.0.4** (2026-12-27): a `.csv` crosswalk saved as UTF-8 keeps its accented
   letters. A label may have a backslash before a dollar sign. `r(nolabel)` lists
   only the variables that have no crosswalk row; a variable whose label cell is

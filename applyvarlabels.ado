@@ -1,6 +1,9 @@
-*! version 1.0.4  20261227  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.5  20261227  Eric A. Booth, Sr Researcher, Texas 2036
 *! applyvarlabels: label the variables in memory from a two-column
 *!                 (Variable, Label) crosswalk held in Excel or a CSV
+* 1.0.5  27dec2026  a tab inside a label becomes a space and is reported in
+*                   r(normalized); a label may begin with an apostrophe and hold
+*                   // or /*; nocase also covers accented letters
 * 1.0.4  27dec2026  a .csv crosswalk saved as UTF-8 keeps its accented letters; a
 *                   label may have a backslash before a dollar sign; r(nolabel)
 *                   lists only the variables that have no crosswalk row
@@ -151,8 +154,8 @@ program define _applyvarlabels_main, rclass
             local vcol ""
             local lcol ""
             foreach c of local cols {
-                if strlower("`c'") == strlower("`variable'") local vcol `c'
-                if strlower("`c'") == strlower("`label'")    local lcol `c'
+                if ustrlower("`c'") == ustrlower("`variable'") local vcol `c'
+                if ustrlower("`c'") == ustrlower("`label'")    local lcol `c'
             }
             local ncross = _N
         }
@@ -224,7 +227,7 @@ program define _applyvarlabels_main, rclass
             if `hit' local realname `vname'
             else if "`nocase'" != "" {
                 foreach m of local mainvars {
-                    if strlower("`m'") == strlower("`vname'") local realname `m'
+                    if ustrlower("`m'") == ustrlower("`vname'") local realname `m'
                 }
             }
             if "`realname'" == "" {
@@ -232,11 +235,7 @@ program define _applyvarlabels_main, rclass
                 local ++nmisses
                 continue
             }
-            if `"`macval(vlab)'"' == "" {
-                local blanks `blanks' `realname'
-                continue
-            }
-            * Three characters are replaced (the label still reads; the
+            * Some characters are replaced (the label still reads; the
             * affected variables are reported):
             *   - a straight double quote " -- Stata can store one, but later
             *     code that quotes the label then needs compound quotes; it
@@ -244,16 +243,27 @@ program define _applyvarlabels_main, rclass
             *   - a backtick ` -- no do-file escape exists for it, and it would
             *     open a macro reference when the relabel do-file runs; it
             *     becomes an apostrophe. (Both when the cell is read, above.)
-            if `swapped' local normalized `normalized' `realname'
             *   - a line break (Excel Alt+Enter) -- it would end the written
             *     line, so the relabel do-file would abort; it becomes a space.
-            if strpos(`"`macval(vlab)'"', char(10)) | strpos(`"`macval(vlab)'"', char(13)) {
+            *   - a tab -- -do- would expand it to several spaces; it becomes
+            *     one space.
+            local broken = strpos(`"`macval(vlab)'"', char(10)) | strpos(`"`macval(vlab)'"', char(13))
+            if strpos(`"`macval(vlab)'"', char(9)) {
+                local vlab = strtrim(subinstr(`"`macval(vlab)'"', char(9), " ", .))
+                local swapped 1
+            }
+            if `broken' {
                 local vlab = subinstr(`"`macval(vlab)'"', char(13) + char(10), " ", .)
                 local vlab = subinstr(`"`macval(vlab)'"', char(13), " ", .)
                 local vlab = subinstr(`"`macval(vlab)'"', char(10), " ", .)
                 local vlab = strtrim(stritrim(`"`macval(vlab)'"'))
-                local normalized `normalized' `realname'
+                local swapped 1
             }
+            if `"`macval(vlab)'"' == "" {
+                local blanks `blanks' `realname'
+                continue
+            }
+            if `swapped' local normalized `normalized' `realname'
             local wasseen : list posof "`realname'" in seen
             if `wasseen' local dups `dups' `realname'
             local seen `seen' `realname'
@@ -328,6 +338,7 @@ program define _applyvarlabels_main, rclass
     local nnorm     : word count `normalizedu'
 
     * ------------------------------------------------------- SMCL inventory ----
+    local haveinv 0
     capture {
         tempname sf
         file open `sf' using `"`smclout'"', write text replace
@@ -350,9 +361,8 @@ program define _applyvarlabels_main, rclass
         if `nlong'          file write `sf' "{txt}{bf:Labels over 80 characters} (Stata truncates): {res}`nlong'" _n
         file write `sf' "{hline 72}" _n
         file close `sf'
+        local haveinv 1
     }
-    capture confirm file `"`smclout'"'
-    local haveinv = (_rc == 0)
 
     * ------------------------------------------------------- console report ----
     di as txt _n "{hline 72}"
@@ -414,7 +424,9 @@ void _avl_utf8(string scalar fn)
 }
 
 // $ -> \$ for a line that -do- will read; backslashes just before a $
-// become `=char(92)'
+// become `=char(92)'.  An apostrophe at the start becomes `=char(39)', because
+// next to the opening quote it would end the quoted text, and a // or /* after
+// it would then start a comment
 string scalar _avl_escape(string scalar s)
 {
     string scalar out, c, bs
@@ -429,6 +441,7 @@ string scalar _avl_escape(string scalar s)
         n = (c == bs ? n + 1 : 0)
         out = out + c
     }
+    if (substr(out, 1, 1) == char(39)) out = char(96) + "=char(39)" + char(39) + substr(out, 2, .)
     return(out)
 }
 end

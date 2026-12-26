@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.0.4  2026-12-27}{...}
+{* *! version 1.0.5  2026-12-27}{...}
 {viewerjumpto "Syntax" "applyvarlabels##syntax"}{...}
 {viewerjumpto "Description" "applyvarlabels##description"}{...}
 {viewerjumpto "What you get back" "applyvarlabels##output"}{...}
@@ -184,7 +184,7 @@ folder by {cmd:ssc install applyvarlabels, all}.{p_end}
 {synopt :{cmd:r(N_applied)}}variables that received a label{p_end}
 {synopt :{cmd:r(N_nomatch)}}crosswalk rows with no matching variable{p_end}
 {synopt :{cmd:r(N_nolabel)}}variables in memory with no crosswalk row{p_end}
-{synopt :{cmd:r(N_normalized)}}labels altered for Stata (straight quotes, backticks, line breaks){p_end}
+{synopt :{cmd:r(N_normalized)}}labels altered for Stata (straight quotes, backticks, line breaks, tabs){p_end}
 {synopt :{cmd:r(N_long)}}labels over 80 characters (truncated by Stata){p_end}
 
 {p2col 5 18 22 2: Macros}{p_end}
@@ -193,7 +193,7 @@ folder by {cmd:ssc install applyvarlabels, all}.{p_end}
 {synopt :{cmd:r(nolabel)}}variables in memory with no crosswalk row{p_end}
 {synopt :{cmd:r(dups)}}variables named more than once in the crosswalk (last label wins){p_end}
 {synopt :{cmd:r(blanks)}}variables whose crosswalk label cell was empty (skipped){p_end}
-{synopt :{cmd:r(normalized)}}variables whose label was altered for Stata (curly quotes, apostrophes, spaces for line breaks){p_end}
+{synopt :{cmd:r(normalized)}}variables whose label was altered for Stata (curly quotes, apostrophes, spaces for line breaks and tabs){p_end}
 {synopt :{cmd:r(dofile)}}path of the generated relabel do-file{p_end}
 {synopt :{cmd:r(smcl)}}path of the inventory {cmd:.smcl} file{p_end}
 {p2colreset}{...}
@@ -232,7 +232,8 @@ are listed in {cmd:r(normalized)} with a note: a {it:straight double quote}
 ({cmd:{c 34}}) becomes a typographic (curly) quote; a {it:backtick}
 ({cmd:{c 96}}), which would open a macro reference when the relabel do-file
 runs, becomes an apostrophe; and a {it:line break} inside a cell (Excel
-Alt+Enter), which would split the written line, becomes a space.  A
+Alt+Enter), which would split the written line, becomes a space, as does a
+{it:tab}.  A
 {cmd:.csv} crosswalk is read with {cmd:bindquote(strict)}, so a quoted label
 that spans lines stays in one cell.  A delimited file whose contents are valid
 UTF-8 is read as UTF-8; any other file is read with the default encoding of
