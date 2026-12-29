@@ -1,15 +1,15 @@
 # applyvarlabels - apply Stata variable labels from an Excel/CSV crosswalk
 
-Label the variables in memory from a two-column **(Variable, Label)** crosswalk
-held in Excel or a CSV. Matches every label to its variable **by name, never by
-position**, writes a capture-guarded relabel do-file, runs it, and prints an
-inventory of whatever did not line up.
+`applyvarlabels` labels the variables in memory from a two-column (Variable,
+Label) crosswalk in an Excel workbook or a CSV file. It matches labels to variables
+by name, never by position. It writes a capture-guarded relabel do-file, runs it,
+and prints an inventory of whatever did not line up.
 
-## The problem it solves
+## When to use it
 
-You are handed a dataset with 100+ variables, **none of them labeled**, and a
-separate spreadsheet listing each variable name beside the label it should
-carry ([Statalist thread 1768839](https://www.statalist.org/forums/forum/general-stata-discussion/general/1768839)).
+Suppose you have a dataset with 100+ variables, none of them labeled, and a
+separate spreadsheet that lists each variable name beside its label
+([Statalist thread 1768839](https://www.statalist.org/forums/forum/general-stata-discussion/general/1768839)).
 The intuitive loop fails:
 
 ```stata
@@ -25,8 +25,8 @@ foreach x of local labels {       // <-- so the wrong label lands on each variab
 ```
 
 `levelsof` returns the distinct labels sorted alphabetically, so pairing them
-positionally with the variables lines them up in the wrong order. The fix is to
-stop pairing by position and pair **by name** instead:
+with the variables by position puts them in the wrong order. `applyvarlabels`
+pairs them by name:
 
 ```stata
 import excel "survey.xlsx", sheet("data") firstrow clear   // your unlabeled data
@@ -53,29 +53,29 @@ the relabel do-file:
 
 ## What it does
 
-1. **Reads the crosswalk in row order** from an `.xlsx`/`.xls` workbook or a
-   `.csv`/`.tsv`/`.txt` file, in its own [frame](https://www.stata.com/help.cgi?frames)
+1. Reads the crosswalk in row order from an `.xlsx`/`.xls` workbook or a
+   `.csv`/`.tsv`/`.txt` file, in its own [frame](https://www.stata.com/help.cgi?frames),
    so your data in memory are never touched.
-2. **Matches each label to its variable by name** (exact, or case-insensitively
+2. Matches each label to its variable by name (exact, or case-insensitively
    with `nocase`). Variable-name abbreviation is turned off during matching, so
    a crosswalk row `inc` is never matched to a variable named `income`.
-3. **Writes a capture-guarded relabel do-file** - one
-   `capture label variable` line per match. `capture` means a variable named in
-   the crosswalk but absent from the data is skipped, not an error, so the file
-   is safe to rerun on any dataset that shares the names.
-4. **Runs it** to apply the labels (unless you say `norun`).
-5. **Prints an inventory** of everything that did not line up: crosswalk rows
-   with no such variable, variables in memory with no crosswalk row, plus notes
-   on duplicate rows, empty-label rows, and labels past Stata's 80-character
-   limit - on screen and to a viewable `.smcl` file.
+3. Writes a relabel do-file with one `capture label variable` line per match.
+   Because of `capture`, a variable that is named in the crosswalk but absent from
+   the data is skipped without an error, so you can rerun the file on any dataset
+   that shares the names.
+4. Runs the do-file to apply the labels, unless you add `norun`.
+5. Prints an inventory on screen and writes it to a viewable `.smcl` file. The
+   inventory lists crosswalk rows with no such variable and variables in memory
+   with no crosswalk row. It also notes duplicate rows, empty-label rows, and
+   labels past Stata's 80-character limit.
 
-You can keep the generated do-file:
-name it with `dofile()` and commit it next to your data-cleaning code.
+To keep the generated do-file, name it with `dofile()` and commit it next to your
+data-cleaning code.
 
 ## Install
 
-`applyvarlabels` is self-contained - the command and its help file, with no
-external Stata dependencies (Stata 16+).
+`applyvarlabels` needs Stata 16 or newer and no other Stata packages. It installs
+the command and its help file.
 
 ```stata
 ssc install applyvarlabels
@@ -100,16 +100,16 @@ do example_applyvarlabels.do
 
 `example_varlabels.xlsx` (regenerate with `python3 make_example_varlabels.py`,
 which needs the Python package openpyxl; the script is in the GitHub repository
-and is not installed by `net install` or `net get`) has two sheets, mirroring exactly how these data arrive:
+and is not installed by `net install` or `net get`) has two sheets, laid out the way
+these data arrive:
 
-- **`data`** - the first row is the variable names, the rows below are values.
-  This is the unlabeled dataset.
-- **`var_labels`** - the crosswalk: a `Variable` column and a `Label` column,
-  one variable per row.
+- `data` is the unlabeled dataset. The first row has the variable names, and the
+  rows below have the values.
+- `var_labels` is the crosswalk. It has a `Variable` column and a `Label` column,
+  with one variable per row.
 
-The crosswalk is deliberately imperfect, so the example fills both lists in the
-inventory: two rows (`q7_other`, `income_2019`) name variables not in the data,
-and one data variable (`notes`) is missing from the crosswalk. The labels also
+The crosswalk has mismatches so that both lists in the inventory have entries.
+Two rows (`q7_other`, `income_2019`) name variables not in the data, and one data variable (`notes`) is missing from the crosswalk. The labels also
 include an apostrophe and an ampersand.
 
 ## Quick start
@@ -173,31 +173,29 @@ label column. The dataset to label must already be in memory. See
 
 ## Design notes
 
-- **Matching is exact by default** (Stata is case-sensitive); `nocase` relaxes
-  it, and the generated do-file then uses the variable's real spelling so
-  `capture` never misfires. Leading/trailing spaces in the crosswalk are
-  trimmed.
-- **Labels are capped at 80 characters** by Stata; longer labels are applied
-  truncated and counted in `r(N_long)`.
-- **Special characters.** Apostrophes, ampersands, and dollar signs are
-  preserved exactly (a `$name` is escaped in the generated do-file so it is not
-  macro-expanded when the file runs). Some characters are replaced before the
-  label is written, and the affected variables are listed in `r(normalized)`: a
-  straight double quote (`"`) becomes a curly quote, a backtick (`` ` ``, which
-  would start a macro reference when the do-file runs) becomes an apostrophe,
-  and a line break inside a cell (Excel Alt+Enter) or a tab becomes a space.
-  A `.csv` crosswalk is read with `bindquote(strict)`, so a quoted multi-line
-  label stays in one cell, and a delimited file that is valid UTF-8 is read
-  as UTF-8.
-- **Counts match the data.** If the do-file stops part way, `applyvarlabels`
-  rechecks the labels on the data, so `r(N_applied)` counts only those applied;
-  your `varabbrev` setting is restored on every exit.
-- **Nothing else changes**: the data keep their observations, sort order, and
-  variable order; only variable labels are touched, and only for matched
-  variables.
-- **The crosswalk can be broader than the data.** Extra rows (variables dropped
-  upstream, a superset codebook) apply cleanly to whatever is present and are
-  reported in `r(nomatch)` rather than raising an error.
+- Matching is exact by default, because Stata is case-sensitive. With `nocase`,
+  letter case is ignored, and the generated do-file uses the variable's real
+  spelling so that its `capture` lines find the variable. Leading and trailing
+  spaces in the crosswalk are trimmed.
+- Stata caps labels at 80 characters. Longer labels are applied truncated and
+  counted in `r(N_long)`.
+- Apostrophes, ampersands, and dollar signs in labels are preserved. (A `$name` is
+  escaped in the generated do-file so it is not macro-expanded when the file runs.)
+- Some characters are replaced before the label is written, and the affected
+  variables are listed in `r(normalized)`. A straight double quote (`"`) becomes a
+  curly quote. A backtick (`` ` ``), which would start a macro reference when the
+  do-file runs, becomes an apostrophe. A line break inside a cell (Excel Alt+Enter)
+  or a tab becomes a space.
+- A `.csv` crosswalk is read with `bindquote(strict)`, so a quoted multi-line
+  label stays in one cell. A delimited file that is valid UTF-8 is read as UTF-8.
+- If the do-file stops part way, `applyvarlabels` rechecks the labels on the data,
+  so `r(N_applied)` counts only those applied. Your `varabbrev` setting is restored
+  on every exit.
+- Only variable labels change, and only for matched variables. The data keep their
+  observations, sort order, and variable order.
+- The crosswalk can list more variables than the data have (variables dropped
+  upstream, a superset codebook). The labels are applied to the variables that are
+  present, and the extra rows are reported in `r(nomatch)` without an error.
 
 ## Changes
 
