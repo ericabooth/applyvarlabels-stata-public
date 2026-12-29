@@ -60,9 +60,8 @@ the relabel do-file:
    with `nocase`). Variable-name abbreviation is turned off during matching, so
    a crosswalk row `inc` is never matched to a variable named `income`.
 3. Writes a relabel do-file with one `capture label variable` line per match.
-   Because of `capture`, a variable that is named in the crosswalk but absent from
-   the data is skipped without an error, so you can rerun the file on any dataset
-   that shares the names.
+   Because of `capture`, you can rerun the file on other data that share the
+   names: a variable that is missing there is skipped without an error.
 4. Runs the do-file to apply the labels, unless you add `norun`.
 5. Prints an inventory on screen and writes it to a viewable `.smcl` file. The
    inventory lists crosswalk rows with no such variable and variables in memory
